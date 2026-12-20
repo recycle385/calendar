@@ -12,7 +12,7 @@
 
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 
-![Node.js](https://img.shields.io/badge/Node.js-20-339933?logo=node.js&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)
 
 ![Express](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white)
 
@@ -172,7 +172,7 @@ flowchart TB
 
     Actions[GitHub Actions] -->|Test / Build| GHCR[GHCR]
 
-    GHCR -->|Manual Deploy / Commit SHA| Oracle[Oracle Cloud]
+    GHCR -->|Auto or Manual Deploy / Commit SHA| Oracle[Oracle Cloud]
 
     Oracle --- Nginx
 
@@ -582,9 +582,9 @@ flowchart LR
 
     BackTest --> Build
 
-    Build --> GHCR[GHCR]
+    Build -->|main push| GHCR[GHCR]
 
-    GHCR -->|Manual Deploy / Commit SHA| Oracle[Oracle Cloud]
+    GHCR -->|Auto or Manual Deploy / Commit SHA| Oracle[Oracle Cloud]
 
     Oracle --> Compose[Docker Compose]
 
@@ -606,7 +606,9 @@ flowchart LR
 
 - GHCR에 Git SHA 기반 이미지 저장
 
-- 운영 배포 시 특정 SHA 이미지 사용
+- `AUTO_DEPLOY=true`이면 최신 `main`의 CI가 성공한 뒤 해당 SHA로 자동 배포
+
+- [수동 배포 및 이전 버전 재배포](deploy/README.md#4-배포)는 자동 배포 설정과 관계없이 가능
 
 - Frontend HTTPS Health Check
 

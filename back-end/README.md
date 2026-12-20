@@ -4,7 +4,7 @@
 
 ## 기술 스택
 
-- Runtime: Node.js 20
+- Runtime: Node.js 24
 - Language: TypeScript
 - Server: Express, Socket.IO
 - Database: MySQL 8, Redis
