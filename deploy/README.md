@@ -6,7 +6,7 @@
 
 1. `main` 푸시 시 프론트엔드·백엔드 테스트를 병렬 실행합니다.
 2. 테스트 성공 후 두 Docker 이미지를 같은 전체 Git SHA로 태그해 GHCR에 올립니다.
-3. GitHub Actions의 `Deploy production` 워크플로에서 배포할 전체 Git SHA를 선택합니다.
+3. `Deploy production`은 자동 배포 시 성공한 CI의 커밋 SHA를, 수동 배포 시 사용자가 지정한 전체 Git SHA를 사용합니다.
 4. 서버 저장소가 해당 SHA를 checkout한 뒤, 같은 SHA의 `deploy/scripts/deploy.sh`를 실행합니다.
 5. 스크립트가 `compose pull`, `compose up -d`, HTTPS 및 백엔드 readiness 확인을 차례로 수행합니다.
 
@@ -75,7 +75,15 @@ https://<DOMAIN>/auth/callback
 
 ## 4. 배포
 
-GHCR에 두 이미지가 모두 있는 전체 Git SHA를 `Deploy production` 워크플로에 입력합니다. 워크플로는 대상 SHA가 `main` 이력에 포함되는지 확인하고 서버 저장소를 같은 SHA로 checkout한 뒤 배포합니다.
+### 자동 배포
+
+저장소의 **Settings → Secrets and variables → Actions → Variables**에서 Repository variable `AUTO_DEPLOY`를 소문자 `true`로 설정합니다. `false`로 바꾸거나 변수를 삭제하면 이후 자동 배포가 중지됩니다. 이미 시작된 배포는 취소되지 않습니다.
+
+이 저장소의 `main` 푸시(병합 포함)에서 `Test and build images`가 성공해야 자동 배포합니다. PR과 수동 CI 실행은 배포하지 않습니다. 서버에서 잠금을 잡고 `origin/main`을 갱신한 뒤, CI가 빌드한 SHA가 최신 커밋과 다르면 건너뜁니다. `production` 환경에 승인 규칙이 있으면 자동 배포도 승인을 기다립니다.
+
+### 수동 배포
+
+자동 배포 설정과 관계없이 **Actions → Deploy production → Run workflow**에서 실행 브랜치로 `main`을 선택합니다. `image_tag`에는 GHCR에 프론트엔드와 백엔드 이미지가 모두 남아 있는 전체 Git SHA(소문자 40자리)를 입력합니다. 서버는 `main` 이력에 속하는 커밋인지 확인하고 해당 SHA의 배포 설정과 이미지를 사용합니다.
 
 서버에서 직접 실행해야 한다면 배포 설정과 이미지가 같은 커밋을 사용하도록 먼저 대상 SHA를 checkout합니다.
 
@@ -123,7 +131,7 @@ gzip -dc deploy/backups/calendar_db_<timestamp>.sql.gz \
 
 ## 6. 롤백
 
-애플리케이션 문제로 이전 버전이 필요하면 DB 스키마 호환성을 먼저 확인한 뒤, 정상 동작했던 전체 Git SHA를 `Deploy production` 워크플로에 입력합니다. 워크플로가 해당 SHA의 배포 설정과 같은 SHA의 이미지를 사용합니다.
+이전 버전을 유지하려면 `AUTO_DEPLOY`를 `false`로 바꾸고 진행 중이거나 대기 중인 배포를 확인합니다. DB 스키마 호환성을 확인한 뒤 정상 동작했던 SHA로 수동 배포합니다. DB 데이터와 스키마는 자동 복구되지 않습니다. 수정 후 `true`로 되돌리면 이후 조건을 만족하는 CI 완료 시 자동 배포가 재개됩니다.
 
 서버에서 직접 롤백해야 한다면 동일하게 이전 SHA를 checkout한 뒤 배포합니다.
 
