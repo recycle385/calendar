@@ -157,6 +157,9 @@ back-end/.env
 back-end/build
 
 # Production deployment secrets and runtime data
+/deploy/README.md
+/deploy/server/
+/deploy/tests/
 deploy/.env.production
 deploy/backups/
 deploy/certbot/conf/

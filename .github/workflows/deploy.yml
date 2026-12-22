@@ -30,6 +30,7 @@ jobs:
       group: production-deploy
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production
     env:
       IMAGE_TAG: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.image_tag }}
@@ -52,66 +53,31 @@ jobs:
             exit 1
           }
 
-      - name: Configure SSH
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.ORACLE_SSH_PRIVATE_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.ORACLE_SSH_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
-
-      - name: Check out deployment revision and deploy selected images
+      - name: Request deployment over restricted SSH
         env:
           DEPLOY_HOST: ${{ secrets.ORACLE_HOST }}
           DEPLOY_USER: ${{ secrets.ORACLE_USER }}
-          DEPLOY_PATH: ${{ secrets.ORACLE_DEPLOY_PATH }}
+          SSH_PRIVATE_KEY: ${{ secrets.ORACLE_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.ORACLE_SSH_KNOWN_HOSTS }}
         run: |
-          printf -v remote_command 'bash -s -- %q %q %q' "$DEPLOY_PATH" "$IMAGE_TAG" "$GITHUB_EVENT_NAME"
-          # 위에서 runner의 인자를 Bash용으로 이스케이프한 뒤 원격에 전달합니다.
-          # shellcheck disable=SC2029
-          ssh "$DEPLOY_USER@$DEPLOY_HOST" "$remote_command" <<'REMOTE'
-          set -Eeuo pipefail
-
-          DEPLOY_PATH="$1"
-          IMAGE_TAG="$2"
-          DEPLOY_EVENT="$3"
-
-          cd "$DEPLOY_PATH"
-
-          command -v flock >/dev/null 2>&1 || {
-            echo "flock 명령을 찾을 수 없어 안전하게 배포를 잠글 수 없습니다." >&2
+          if [[ "$DEPLOY_USER" != deploy || ! "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ||
+                -z "$SSH_PRIVATE_KEY" || -z "$SSH_KNOWN_HOSTS" ]]; then
+            echo "production의 Oracle SSH 설정과 배포 계정(deploy)을 확인하세요." >&2
             exit 1
-          }
-
-          exec 9>/tmp/moim-production-deploy.lock
-          flock -n 9 || {
-            echo "다른 배포가 이미 진행 중입니다." >&2
-            exit 1
-          }
-          export DEPLOY_LOCK_HELD=1
-
-          git fetch --prune origin '+refs/heads/main:refs/remotes/origin/main'
-
-          if [[ "$DEPLOY_EVENT" == workflow_run ]]; then
-            MAIN_SHA="$(git rev-parse --verify refs/remotes/origin/main)"
-            if [[ "$IMAGE_TAG" != "$MAIN_SHA" ]]; then
-              echo "최신 main과 다른 커밋이므로 자동 배포를 건너뜁니다: $IMAGE_TAG"
-              exit 0
-            fi
           fi
-
-          git cat-file -e "${IMAGE_TAG}^{commit}" 2>/dev/null || {
-            echo "배포할 커밋을 서버 저장소에서 찾을 수 없습니다: $IMAGE_TAG" >&2
-            exit 1
-          }
-
-          git merge-base --is-ancestor "$IMAGE_TAG" origin/main || {
-            echo "main 이력에 포함된 커밋만 배포할 수 있습니다: $IMAGE_TAG" >&2
-            exit 1
-          }
-
-          git switch --detach "$IMAGE_TAG"
-          ./deploy/scripts/deploy.sh "$IMAGE_TAG"
-          REMOTE
+          mode=manual
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            mode=auto
+          fi
+          umask 077
+          keys="$(mktemp -d)"
+          trap 'rm -f -- "$keys/key" "$keys/known_hosts"; rmdir -- "$keys"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$keys/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$keys/known_hosts"
+          unset SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
+          # 서버는 정확히 일치하는 배포 요청만 받습니다. SSH 표준 입력은 닫습니다.
+          # shellcheck disable=SC2029
+          ssh -nT -F /dev/null -i "$keys/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$keys/known_hosts" \
+            -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=15 \
+            "$DEPLOY_USER@$DEPLOY_HOST" "moim-deploy $mode $IMAGE_TAG"
