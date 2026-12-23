@@ -87,10 +87,14 @@ jobs:
         include:
           - name: frontend
             context: ./frontend
+            # Keep the previous matrix value for the existing check name.
             build_args: VITE_ASSET_BASE_URL=https://pub-e087bd56df154773817ccefb4b6fc042.r2.dev
           - name: backend
             context: ./back-end
             build_args: ""
+          - name: next
+            context: ./frontend
+            build_args: NEXT_PUBLIC_ASSET_BASE_URL=https://pub-e087bd56df154773817ccefb4b6fc042.r2.dev
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -111,11 +115,12 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
+          file: ${{ matrix.name == 'next' && './frontend/Dockerfile.next' || format('{0}/Dockerfile', matrix.context) }}
           pull: true
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: ${{ matrix.build_args }}
+          build-args: ${{ matrix.name == 'next' && matrix.build_args || '' }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
           provenance: false
