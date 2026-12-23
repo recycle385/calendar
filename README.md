@@ -608,7 +608,7 @@ flowchart LR
 
 - `AUTO_DEPLOY=true`이면 최신 `main`의 CI가 성공한 뒤 해당 SHA로 자동 배포
 
-- [수동 배포 및 이전 버전 재배포](deploy/README.md#4-배포)는 자동 배포 설정과 관계없이 가능
+- 자동 배포 설정과 관계없이 수동 배포 및 이전 버전 재배포 가능
 
 - Frontend HTTPS Health Check
 

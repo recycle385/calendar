@@ -112,7 +112,7 @@ npm run build
 npm run start
 ```
 
-`npm run build`는 TypeScript를 `dist`로 컴파일합니다. `npm run start`는 Node.js로 `dist/web.js`를 실행합니다. 운영 환경은 저장소 루트의 `compose.production.yml`과 [배포 가이드](../deploy/README.md)를 사용합니다.
+`npm run build`는 TypeScript를 `dist`로 컴파일합니다. `npm run start`는 Node.js로 `dist/web.js`를 실행합니다. 운영 환경은 저장소 루트의 `compose.production.yml`을 사용합니다.
 
 ## 테스트
 
