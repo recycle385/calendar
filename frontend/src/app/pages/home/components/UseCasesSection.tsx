@@ -1,8 +1,6 @@
 import { CalendarDays, Users } from "lucide-react";
-import {
-  assetUrl,
-  hideUnavailableAsset,
-} from "../../../../shared/assets/assetUrl";
+import { assetUrl } from "../../../../shared/assets/assetUrl";
+import { AssetImage } from "../../../../shared/ui/AssetImage";
 import { shellClass } from "../../../../shared/ui/styles";
 
 const cards = [
@@ -56,11 +54,10 @@ export function UseCasesSection() {
           {cards.map(([tag, title, text, people, date, imageUrl]) => (
             <article className="overflow-hidden rounded-2xl border border-[#e1eaf5] bg-white shadow-[0_12px_28px_rgba(65,104,153,0.07)]" key={title}>
               <div className="relative h-[150px] overflow-hidden bg-[#edf5ff]">
-                <img
+                <AssetImage
                   className="size-full object-cover"
                   src={assetUrl(imageUrl)}
                   alt=""
-                  onError={hideUnavailableAsset}
                 />
                 <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-black text-brand-500">{tag}</span>
               </div>

@@ -1,6 +1,7 @@
+import { getCalendarJoinPath } from '../../../../../shared/constants/routes'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Crown, LogOut, UserMinus } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useRouter } from 'next/navigation'
 
 import {
   deleteParticipantByHost,
@@ -40,7 +41,7 @@ export function ParticipantsPanel({
   onlineUsers,
   connectionState,
 }: ParticipantsPanelProps) {
-  const navigate = useNavigate()
+  const router = useRouter()
   const queryClient = useQueryClient()
   const leaveMutation = useMutation({
     mutationFn: () => runParticipantRequest({
@@ -53,7 +54,7 @@ export function ParticipantsPanel({
     onSuccess: () => {
       removeParticipantToken(slug)
       clearParticipantPrivateData(queryClient, [{ slug, participantUuid: session.participantUuid }])
-      navigate(`/c/${slug}/join`, { replace: true })
+      router.replace(getCalendarJoinPath(slug))
     },
   })
   const kickMutation = useMutation({

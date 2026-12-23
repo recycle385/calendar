@@ -1,6 +1,9 @@
+'use client';
+
+import { getCalendarDetailPath } from '../../../../shared/constants/routes'
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays } from "lucide-react";
-import { Link } from "react-router-dom";
+import Link from 'next/link';
 
 import { myCalendarsQuery, type Calendar } from "../../../../domains/calendar";
 import {
@@ -17,7 +20,7 @@ function CalendarCard({ calendar }: { calendar: Calendar }) {
   return (
     <Link
       className="grid min-w-0 grid-cols-[112px_minmax(0,1fr)] overflow-hidden rounded-[14px] border border-[#e1eaf5] bg-white text-inherit shadow-[0_8px_22px_rgba(65,104,153,0.06)] transition duration-200 hover:-translate-y-0.5 hover:border-[#a9cdfc] hover:shadow-[0_12px_26px_rgba(36,100,180,0.11)] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-brand-500/30 max-sm:grid-cols-[92px_minmax(0,1fr)]"
-      to={`/c/${calendar.slug}`}
+      href={getCalendarDetailPath(calendar.slug)}
       aria-label={`${calendar.title} 캘린더 열기`}
     >
       <div className="relative grid min-h-[142px] place-items-center overflow-hidden bg-[#edf5ff] text-brand-500">
@@ -108,7 +111,7 @@ export function MyCalendarsSection() {
           </div>
           <Link
             className="shrink-0 text-sm font-extrabold text-brand-500 transition hover:text-brand-600 max-sm:self-end"
-            to="/calendars"
+            href="/calendars"
           >
             전체 캘린더 보러가기 <span aria-hidden="true">›</span>
           </Link>

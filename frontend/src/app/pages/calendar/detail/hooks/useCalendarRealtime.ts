@@ -23,7 +23,6 @@ interface CalendarRealtimeState {
   connectionState: RealtimeConnectionState
   onlineUsers: OnlineCalendarUser[] | null
   isClosed: boolean
-  isDeleted: boolean
   voteNotification: {
     id: number
     nickname: string
@@ -54,19 +53,18 @@ export function parseVoteUpdatedEvent(value: unknown): VoteUpdatedEvent | null {
 
 export function useCalendarRealtime(
   slug: string,
-  participantToken?: string,
-  participantUuid?: string,
+  participantToken: string,
+  participantUuid: string,
+  onCalendarDeleted: () => void,
 ): CalendarRealtimeState {
   const queryClient = useQueryClient()
   const [connectionState, setConnectionState] = useState<RealtimeConnectionState>('connecting')
   const [onlineUsers, setOnlineUsers] = useState<OnlineCalendarUser[] | null>(null)
   const [isClosed, setIsClosed] = useState(false)
-  const [isDeleted, setIsDeleted] = useState(false)
   const [voteNotification, setVoteNotification] = useState<CalendarRealtimeState['voteNotification']>(null)
 
   useEffect(() => {
     setIsClosed(false)
-    setIsDeleted(false)
     setOnlineUsers(null)
     setVoteNotification(null)
 
@@ -114,7 +112,7 @@ export function useCalendarRealtime(
       void refreshCalendarData(queryClient, slug, participantUuid)
     }
     const handleCalendarDeleted = () => {
-      setIsDeleted(true)
+      onCalendarDeleted()
       removeParticipantToken(slug)
       void clearDeletedCalendarData(queryClient, slug)
       socket.disconnect()
@@ -165,7 +163,7 @@ export function useCalendarRealtime(
       socket.off('userOffline', handleUserOffline)
       socket.disconnect()
     }
-  }, [participantToken, participantUuid, queryClient, slug])
+  }, [onCalendarDeleted, participantToken, participantUuid, queryClient, slug])
 
-  return { connectionState, onlineUsers, isClosed, isDeleted, voteNotification }
+  return { connectionState, onlineUsers, isClosed, voteNotification }
 }

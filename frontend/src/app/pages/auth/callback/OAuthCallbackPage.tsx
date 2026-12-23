@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+'use client';
+
+import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 import {
   handleGoogleCallback,
@@ -8,6 +11,7 @@ import {
   type GoogleCallbackPendingSignupResponse,
 } from '../../../../domains/auth'
 import { buttonClass, primaryButtonClass } from '../../../../shared/ui/styles'
+import { clearPendingSignup, rememberPendingSignup } from '../pendingSignup'
 import { useAuth } from '../../../providers/AuthProvider'
 
 type CallbackResult = GoogleCallbackLoginResponse | GoogleCallbackPendingSignupResponse
@@ -20,39 +24,46 @@ function exchangeGoogleCode(code: string, state: string) {
 
   if (existingTask) return existingTask
 
-  const task = handleGoogleCallback(code, state)
+  const task = handleGoogleCallback(code, state).finally(() => callbackTasks.delete(taskKey))
   callbackTasks.set(taskKey, task)
   return task
 }
 
 export function OAuthCallbackPage() {
-  const [searchParams] = useSearchParams()
-  const navigate = useNavigate()
+  const router = useRouter()
+  const exchange = useRef<Promise<CallbackResult> | null | undefined>(undefined)
   const { completeLogin } = useAuth()
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    const code = searchParams.get('code')
-    const state = searchParams.get('state')
+    if (exchange.current === undefined) {
+      clearPendingSignup()
+      const searchParams = new URLSearchParams(window.location.search)
+      const code = searchParams.get('code')
+      const state = searchParams.get('state')
+      window.history.replaceState(null, '', window.location.pathname)
+      exchange.current = code && state ? exchangeGoogleCode(code, state) : null
+    }
 
-    if (!code || !state) {
+    if (!exchange.current) {
       setError('로그인 정보를 확인할 수 없습니다. 다시 시작해주세요.')
       return
     }
 
     let active = true
 
-    void exchangeGoogleCode(code, state)
+    void exchange.current
       .then((result) => {
         if (!active) return
 
         if ('signupToken' in result) {
-          navigate('/signup', { replace: true, state: { signupToken: result.signupToken } })
+          rememberPendingSignup(result.signupToken)
+          router.replace('/signup')
           return
         }
 
         completeLogin(result.accessToken, result.user)
-        navigate(consumeAuthReturnPath() ?? '/', { replace: true })
+        router.replace(consumeAuthReturnPath() ?? '/')
       })
       .catch(() => {
         if (active) {
@@ -63,7 +74,7 @@ export function OAuthCallbackPage() {
     return () => {
       active = false
     }
-  }, [completeLogin, navigate, searchParams])
+  }, [completeLogin, router])
 
   return (
     <main className="grid min-h-screen place-items-center bg-[radial-gradient(circle_at_50%_20%,#edf7ff_0,#fff_52%)] px-5 py-12">
@@ -72,7 +83,7 @@ export function OAuthCallbackPage() {
           <>
             <h1 className="m-0 text-[26px] font-black text-ink-900">로그인을 완료하지 못했어요.</h1>
             <p className="m-0 leading-7 text-[#7185a3]">{error}</p>
-            <Link className={`${buttonClass} ${primaryButtonClass}`} to="/login">
+            <Link className={`${buttonClass} ${primaryButtonClass}`} href="/login">
               로그인 다시 시작하기
             </Link>
           </>

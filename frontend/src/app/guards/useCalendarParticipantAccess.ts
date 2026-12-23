@@ -13,10 +13,12 @@ import { useAuth } from '../providers/AuthProvider'
 export function useCalendarParticipantAccess(slug: string) {
   const queryClient = useQueryClient()
   const { accessToken, status, userUuid } = useAuth()
-  const storedSession = useParticipantSession(slug)
+  const sessionSnapshot = useParticipantSession(slug)
+  const storedSession = sessionSnapshot?.session ?? null
   const currentUserUuid = status === 'authenticated' ? userUuid : null
-  const memberIdentityUnavailable = isLinkedMemberParticipantSession(storedSession)
-    && (status === 'restoring' || status === 'restore-failed')
+  const memberIdentityUnavailable = sessionSnapshot === null
+    || (isLinkedMemberParticipantSession(storedSession)
+      && (status === 'restoring' || status === 'restore-failed'))
   const participantSession = !memberIdentityUnavailable
     && isParticipantSessionUsable(storedSession, currentUserUuid)
     ? storedSession

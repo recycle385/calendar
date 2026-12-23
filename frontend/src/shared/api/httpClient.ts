@@ -24,7 +24,7 @@ export interface MainAuthSessionSnapshot {
   accessToken: string | null;
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "/api/v1";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api/v1";
 let mainAuthController: MainAuthController | null = null;
 let mainRefreshInFlight: {
   session: MainAuthSessionSnapshot;

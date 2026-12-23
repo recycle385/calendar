@@ -1,10 +1,9 @@
 import { ArrowLeft, FileCheck2, MessageCircle, ShieldCheck } from "lucide-react";
-import { Link } from "react-router-dom";
+import Link from 'next/link';
 
 import { Footer } from "../../../shared/ui/Footer";
-import { Header } from "../../../shared/ui/Header";
+import { AuthHeader } from "../components/AuthHeader";
 import { shellClass } from "../../../shared/ui/styles";
-import { useAuth } from "../../providers/AuthProvider";
 import type { LegalDocument } from "./legalDocuments";
 
 interface LegalPageProps {
@@ -12,22 +11,17 @@ interface LegalPageProps {
 }
 
 export function LegalPage({ document }: LegalPageProps) {
-  const { logout, status, user } = useAuth();
   const isPrivacy = document.kind === "privacy";
   const DocumentIcon = isPrivacy ? ShieldCheck : FileCheck2;
 
   return (
     <div className="min-h-screen bg-[linear-gradient(145deg,#f7fbff_0%,#fff_42%,#f4f8ff_100%)]">
-      <Header
-        isAuthenticated={status === "authenticated"}
-        displayName={user?.nickname || user?.email}
-        onLogout={logout}
-      />
+      <AuthHeader />
 
       <main className={`${shellClass} py-12 max-md:py-8`}>
         <Link
           className="mb-7 inline-flex items-center gap-2 text-[15px] font-bold text-[#667b9b] transition-colors hover:text-brand-500"
-          to="/"
+          href="/"
         >
           <ArrowLeft size={18} aria-hidden="true" />
           홈으로 돌아가기

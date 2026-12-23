@@ -12,10 +12,7 @@ interface SessionSnapshot {
 }
 
 export function useParticipantSession(slug: string) {
-  const [snapshot, setSnapshot] = useState<SessionSnapshot>(() => ({
-    slug,
-    session: getParticipantSession(slug),
-  }))
+  const [snapshot, setSnapshot] = useState<SessionSnapshot | null>(null)
 
   useEffect(() => {
     const updateSession = () => setSnapshot({ slug, session: getParticipantSession(slug) })
@@ -23,5 +20,5 @@ export function useParticipantSession(slug: string) {
     return subscribeParticipantSession(slug, updateSession)
   }, [slug])
 
-  return snapshot.slug === slug ? snapshot.session : getParticipantSession(slug)
+  return snapshot?.slug === slug ? snapshot : null
 }

@@ -1,6 +1,5 @@
 import { Footer } from "../../../shared/ui/Footer";
-import { Header } from "../../../shared/ui/Header";
-import { useAuth } from "../../providers/AuthProvider";
+import { AuthHeader } from "../components/AuthHeader";
 import { CtaSection } from "./components/CtaSection";
 import { FaqSection } from "./components/FaqSection";
 import { FeatureGrid } from "./components/FeatureGrid";
@@ -11,15 +10,9 @@ import { UseCasesSection } from "./components/UseCasesSection";
 import { ValueSection } from "./components/ValueSection";
 
 export function HomePage() {
-  const { logout, status, user } = useAuth();
-
   return (
     <>
-      <Header
-        isAuthenticated={status === "authenticated"}
-        displayName={user?.nickname || user?.email}
-        onLogout={logout}
-      />
+      <AuthHeader />
       <main>
         <HeroSection />
         <MyCalendarsSection />
@@ -28,7 +21,7 @@ export function HomePage() {
         <UseCasesSection />
         <ValueSection />
         <FaqSection />
-        <CtaSection isAuthenticated={status === "authenticated"} />
+        <CtaSection />
       </main>
       <Footer />
     </>

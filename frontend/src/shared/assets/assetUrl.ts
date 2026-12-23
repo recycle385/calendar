@@ -1,6 +1,6 @@
 import type { SyntheticEvent } from "react";
 
-const assetBaseUrl = (import.meta.env.VITE_ASSET_BASE_URL ?? "").replace(
+const assetBaseUrl = (process.env.NEXT_PUBLIC_ASSET_BASE_URL ?? "").replace(
   /\/+$/,
   "",
 );
@@ -43,5 +43,5 @@ export function resolveGameAssetUrl(
 }
 
 export function gameAssetUrl(url: string) {
-  return resolveGameAssetUrl(url, assetBaseUrl, import.meta.env.DEV);
+  return resolveGameAssetUrl(url, assetBaseUrl, process.env.NODE_ENV === "development");
 }

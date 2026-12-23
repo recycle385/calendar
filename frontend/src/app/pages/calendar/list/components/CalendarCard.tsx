@@ -1,5 +1,6 @@
+import { getCalendarDetailPath } from '../../../../../shared/constants/routes'
 import { CalendarDays, Clock3, UserRound } from "lucide-react";
-import { Link } from "react-router-dom";
+import Link from 'next/link';
 
 import {
   getCalendarVoteState,
@@ -93,7 +94,7 @@ export function CalendarCard({ calendar }: { calendar: JoinedCalendar }) {
             ? "bg-blue-50 opacity-90"
             : "bg-white"
       }`}
-      to={`/c/${calendar.slug}`}
+      href={getCalendarDetailPath(calendar.slug)}
     >
       <div className="grid min-w-0 grid-cols-[78px_minmax(0,1fr)_auto] gap-3">
         <img

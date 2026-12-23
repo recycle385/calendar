@@ -7,7 +7,10 @@
 ```text
 src/
 ├─ app/
-│  ├─ router/
+│  ├─ layout.tsx
+│  ├─ page.tsx
+│  ├─ c/[slug]/
+│  ├─ navigation/
 │  ├─ providers/
 │  ├─ guards/
 │  └─ pages/             # 여러 도메인을 조합하는 라우트 페이지
@@ -17,15 +20,14 @@ src/
 │  ├─ calendar/
 │  ├─ participant/
 │  └─ vote/
-├─ shared/
-│  ├─ api/
-│  ├─ socket/
-│  ├─ ui/
-│  ├─ hooks/
-│  ├─ utils/
-│  ├─ constants/
-│  └─ types/
-└─ main.tsx
+└─ shared/
+   ├─ api/
+   ├─ socket/
+   ├─ ui/
+   ├─ hooks/
+   ├─ utils/
+   ├─ constants/
+   └─ types/
 ```
 
 실제로 필요한 폴더만 만든다. `admin`은 백엔드 확장 후 추가한다. 도메인 내부는 필요에 따라 `api/`, `model/`, `hooks/`, `ui/`, `pages/`, `index.ts`를 둔다. 한 도메인만 사용하는 페이지는 해당 도메인의 `pages/`에 둘 수 있다.
@@ -48,7 +50,7 @@ src/
 ## Dependency Rules
 
 ```text
-main → app → domain pages / ui / hooks → domain api / model → shared
+app → domain pages / ui / hooks → domain api / model → shared
 ```
 
 - `shared`는 어떤 도메인도 참조하지 않는다. 도메인은 `app`을 참조하지 않는다.
@@ -82,7 +84,9 @@ Zustand는 필수 도구가 아니다. 실제 화면 간 클라이언트 상태 
 
 ## 기술 선택과 실행 준비
 
-현재 구현은 React 19 + TypeScript, Vite 7, React Router 7, TanStack Query 5, Socket.IO client, React Hook Form + Zod, Tailwind CSS 4, Vitest와 npm을 사용한다. 페이지 스타일은 Tailwind 유틸리티로 작성하고 공통 토큰·전역 기본값·애니메이션은 `src/shared/styles/tailwind.css`에서 관리한다.
+현재 구현은 Next.js App Router, React 19 + TypeScript, TanStack Query 5, Socket.IO client, React Hook Form + Zod, Tailwind CSS 4, Vitest와 npm을 사용한다. 페이지 스타일은 Tailwind 유틸리티로 작성하고 공통 토큰·전역 기본값·애니메이션은 `src/shared/styles/tailwind.css`에서 관리한다.
+
+루트 레이아웃과 홈 소개, 약관 및 개인정보 처리방침은 서버에서 렌더링한다. 회원 및 참가자 데이터는 클라이언트에서 기존 Express API로 요청한다. 상세 화면은 URL 쿼리로 탭을 바꾸고 같은 캘린더의 투표 편집본과 소켓 연결을 유지한다.
 
 개발 서버는 `npm run dev`, 타입 검사는 `npm run typecheck`, 회귀 테스트는 `npm test`, production build는 `npm run build`로 실행한다. 작업 범위에 맞는 검증을 실행하고 실행하지 않은 명령을 완료로 기록하지 않는다.
 

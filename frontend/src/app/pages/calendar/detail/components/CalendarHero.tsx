@@ -16,18 +16,20 @@ import {
   panelClass,
   secondaryButtonClass,
 } from "../../../../../shared/ui/styles";
+import { getCalendarJoinPath } from '../../../../../shared/constants/routes';
+import { getCreatedCalendarShare } from '../../create/model/createdCalendarShare';
 import { PLACEHOLDER_IMAGE_PATH } from "../../calendarHelpers";
 import type { RealtimeConnectionState } from "../hooks/useCalendarRealtime";
 
 interface CalendarHeroProps {
   calendar: Calendar;
-  shareUrl: string;
+  slug: string;
   connectionState: RealtimeConnectionState;
 }
 
 export function CalendarHero({
   calendar,
-  shareUrl,
+  slug,
   connectionState,
 }: CalendarHeroProps) {
   const [copied, setCopied] = useState(false);
@@ -40,6 +42,7 @@ export function CalendarHero({
     voteState.label === "마감" || voteState.label === "조기 마감";
 
   async function copyLink() {
+    const shareUrl = getCreatedCalendarShare(slug) ?? new URL(getCalendarJoinPath(slug), window.location.origin).href;
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);

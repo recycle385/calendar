@@ -1,3 +1,5 @@
+import { getCalendarJoinPath } from '../../../shared/constants/routes'
+
 const CALENDAR_SHARE_PATH = /^\/(?:c|calendar)\/([^/]+)(?:\/join)?\/?$/
 
 export function parseCalendarJoinPath(input: string, currentOrigin: string) {
@@ -8,7 +10,7 @@ export function parseCalendarJoinPath(input: string, currentOrigin: string) {
     const match = url.pathname.match(CALENDAR_SHARE_PATH)
     if (!match?.[1]) return null
 
-    return `/c/${encodeURIComponent(decodeURIComponent(match[1]))}/join`
+    return getCalendarJoinPath(decodeURIComponent(match[1]))
   } catch {
     return null
   }

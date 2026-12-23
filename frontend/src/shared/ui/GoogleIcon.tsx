@@ -1,4 +1,5 @@
-import { assetUrl, hideUnavailableAsset } from '../assets/assetUrl'
+import { assetUrl } from '../assets/assetUrl'
+import { AssetImage } from './AssetImage'
 
 const googleIconUrl = assetUrl('main/icons/google_icon.webp')
 
@@ -8,12 +9,11 @@ interface GoogleIconProps {
 
 export function GoogleIcon({ className }: GoogleIconProps) {
   return (
-    <img
+    <AssetImage
       className={`block size-[22px] shrink-0 object-contain${className ? ` ${className}` : ''}`}
       src={googleIconUrl}
       alt=""
       aria-hidden="true"
-      onError={hideUnavailableAsset}
     />
   )
 }

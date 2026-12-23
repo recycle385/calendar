@@ -1,4 +1,5 @@
 import { apiRequest } from '../../../shared/api/httpClient'
+import { getCalendarApiPath } from '../../../shared/constants/routes'
 import type {
   GetParticipantVotesResponse,
   GetVoteStatusResponse,
@@ -7,7 +8,7 @@ import type {
 } from '../model/types'
 
 export function submitVotes(slug: string, payload: SubmitVoteRequest, participantToken: string) {
-  return apiRequest<SubmitVoteResponse>(`/calendars/${slug}/votes`, {
+  return apiRequest<SubmitVoteResponse>(`${getCalendarApiPath(slug)}/votes`, {
     method: 'POST',
     body: payload,
     token: participantToken,
@@ -16,11 +17,11 @@ export function submitVotes(slug: string, payload: SubmitVoteRequest, participan
 }
 
 export function getVoteStatus(slug: string) {
-  return apiRequest<GetVoteStatusResponse>(`/calendars/${slug}/votes`)
+  return apiRequest<GetVoteStatusResponse>(`${getCalendarApiPath(slug)}/votes`)
 }
 
 export function getParticipantVotes(slug: string, participantUuid: string) {
   return apiRequest<GetParticipantVotesResponse>(
-    `/calendars/${slug}/votes/${participantUuid}`,
+    `${getCalendarApiPath(slug)}/votes/${participantUuid}`,
   )
 }
