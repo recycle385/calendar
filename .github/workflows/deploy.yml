@@ -1,10 +1,16 @@
 name: Deploy production
 
 on:
-  workflow_run:
-    workflows: ["Test and build images"]
-    types: [completed]
-    branches: [main]
+  workflow_call:
+    secrets:
+      ORACLE_HOST:
+        required: true
+      ORACLE_USER:
+        required: true
+      ORACLE_SSH_PRIVATE_KEY:
+        required: true
+      ORACLE_SSH_KNOWN_HOSTS:
+        required: true
   workflow_dispatch:
     inputs:
       image_tag:
@@ -18,14 +24,9 @@ permissions:
 jobs:
   deploy:
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_branch == 'main' &&
-       github.event.workflow_run.head_repository.full_name == github.repository &&
-       vars.AUTO_DEPLOY == 'true')
-    # 배포 대상이 아닌 CI 완료 이벤트가 대기 중인 배포를 밀어내지 않도록 합니다.
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' && vars.AUTO_DEPLOY == 'true'))
     concurrency:
       group: production-deploy
       cancel-in-progress: false
@@ -33,7 +34,7 @@ jobs:
     timeout-minutes: 15
     environment: production
     env:
-      IMAGE_TAG: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.image_tag }}
+      IMAGE_TAG: ${{ github.event_name == 'push' && github.sha || inputs.image_tag }}
     steps:
       - name: Validate image tag
         env:
@@ -44,7 +45,7 @@ jobs:
             echo "main 브랜치에서만 배포할 수 있습니다." >&2
             exit 1
           fi
-          if [[ "$GITHUB_EVENT_NAME" == workflow_run && "$AUTO_DEPLOY" != true ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == push && "$AUTO_DEPLOY" != true ]]; then
             echo "자동 배포를 사용하려면 AUTO_DEPLOY를 true로 설정하세요." >&2
             exit 1
           fi
@@ -66,7 +67,7 @@ jobs:
             exit 1
           fi
           mode=manual
-          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             mode=auto
           fi
           umask 077
