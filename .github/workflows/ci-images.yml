@@ -9,13 +9,51 @@ on:
 
 concurrency:
   group: ci-images-${{ github.ref }}
-  cancel-in-progress: true
+  # 문서가 뒤이어 병합돼도 진행 중인 main 빌드나 배포를 취소하지 않습니다.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.diff.outputs.docs_only || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name != 'workflow_dispatch'
+        id: checkout
+        continue-on-error: true
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check for documentation-only changes
+        id: diff
+        if: steps.checkout.outcome == 'success'
+        env:
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) base="$PR_BASE"; head="$PR_HEAD"; range="$base...$head" ;;
+            push) base="$BEFORE"; head="$GITHUB_SHA"; range="$base..$head" ;;
+            *) exit 0 ;;
+          esac
+          [[ -n "$base" && -n "$head" && "$base" != "$head" ]] || exit 0
+
+          # 이름 변경은 삭제와 추가로 비교합니다. 비교에 실패하면 전체 CI를 실행합니다.
+          if git diff --quiet --no-renames "$range" -- . \
+            ':(exclude,glob)*.md' ':(exclude,glob)**/README.md' ':(exclude)docs/**' \
+            ':(exclude)frontend/docs/**' ':(exclude)back-end/docs/**'; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "Documentation only. Skipping tests, image builds and deployment."
+          fi
+
   frontend-test:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -32,6 +70,8 @@ jobs:
       - run: npm test
 
   backend-test:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -77,7 +117,12 @@ jobs:
         run: docker compose -f docker-compose.ci.yml down --volumes
 
   images:
-    needs: [frontend-test, backend-test]
+    needs: [changes, frontend-test, backend-test]
+    # PR에서는 문서만 바뀌어도 필수 검사 이름이 유지되도록 매트릭스를 펼칩니다.
+    if: >-
+      !cancelled() && needs.changes.result == 'success' &&
+      ((github.event_name == 'pull_request' && needs.changes.outputs.docs_only == 'true') ||
+       (needs.frontend-test.result == 'success' && needs.backend-test.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -96,16 +141,22 @@ jobs:
             context: ./frontend
             build_args: NEXT_PUBLIC_ASSET_BASE_URL=https://pub-e087bd56df154773817ccefb4b6fc042.r2.dev
     steps:
+      - name: Skip image build for documentation
+        if: needs.changes.outputs.docs_only == 'true'
+        run: echo "Documentation only. No image required."
       - uses: actions/checkout@v4
+        if: needs.changes.outputs.docs_only != 'true'
       - uses: docker/setup-buildx-action@v3
+        if: needs.changes.outputs.docs_only != 'true'
       - name: Log in to GHCR
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: needs.changes.outputs.docs_only != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: meta
+        if: needs.changes.outputs.docs_only != 'true'
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository_owner }}/calendar-${{ matrix.name }}
@@ -113,6 +164,7 @@ jobs:
             type=raw,value=${{ github.sha }}
             type=raw,value=latest,enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - uses: docker/build-push-action@v6
+        if: needs.changes.outputs.docs_only != 'true'
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.name == 'next' && './frontend/Dockerfile.next' || format('{0}/Dockerfile', matrix.context) }}
@@ -124,3 +176,16 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
           provenance: false
+
+  deploy:
+    needs: [changes, images]
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.changes.outputs.docs_only == 'false' && needs.images.result == 'success' &&
+      vars.AUTO_DEPLOY == 'true'
+    uses: ./.github/workflows/deploy.yml
+    secrets:
+      ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
+      ORACLE_USER: ${{ secrets.ORACLE_USER }}
+      ORACLE_SSH_PRIVATE_KEY: ${{ secrets.ORACLE_SSH_PRIVATE_KEY }}
+      ORACLE_SSH_KNOWN_HOSTS: ${{ secrets.ORACLE_SSH_KNOWN_HOSTS }}
