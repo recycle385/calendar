@@ -1,7 +1,11 @@
+'use client';
+
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { usePathname } from 'next/navigation'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { isApiError } from '../../shared/api/httpClient'
+import { clearPendingSignup } from '../pages/auth/pendingSignup'
 import { AuthProvider } from './AuthProvider'
 
 export function shouldRetryQuery(failureCount: number, error: unknown) {
@@ -21,6 +25,15 @@ export function AppProviders({ children }: { children: ReactNode }) {
         },
       }),
   )
+
+  const pathname = usePathname()
+  useEffect(() => {
+    if (pathname !== '/signup' && pathname !== '/auth/callback') clearPendingSignup()
+  }, [pathname])
+  useEffect(() => {
+    window.addEventListener('pagehide', clearPendingSignup)
+    return () => window.removeEventListener('pagehide', clearPendingSignup)
+  }, [])
 
   return (
     <QueryClientProvider client={queryClient}>

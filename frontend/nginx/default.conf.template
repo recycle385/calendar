@@ -1,11 +1,21 @@
+resolver 127.0.0.11 valid=5s ipv6=off;
+
 upstream moim_backend {
-    server ${BACKEND_UPSTREAM};
+    zone moim_backend 64k;
+    server ${BACKEND_UPSTREAM} resolve;
     keepalive 16;
+}
+
+upstream moim_next {
+    zone moim_next 64k;
+    server ${NEXT_UPSTREAM} resolve;
+    keepalive 8;
 }
 
 map $uri $analytics_uri {
     ~^/c/[^/]+/join$                                  /c/:slug/join;
     ~^/c/[^/]+$                                       /c/:slug;
+    ~^/calendar/[^/]+$                                /calendar/:slug;
     ~^/api/v1/calendars/(my|joined)$                  $uri;
     ~^/api/v1/calendars/[^/]+/participants/[^/]+.*$  /api/v1/calendars/:slug/participants/:participant;
     ~^/api/v1/calendars/[^/]+/votes/[^/]+.*$         /api/v1/calendars/:slug/votes/:participant;
@@ -25,7 +35,7 @@ server {
         root /var/www/certbot;
     }
 
-    location /healthz {
+    location = /healthz {
         access_log off;
         default_type text/plain;
         return 200 "ok\n";
@@ -47,8 +57,6 @@ server {
     ssl_session_cache shared:SSL:10m;
     ssl_session_timeout 1d;
 
-    root /usr/share/nginx/html;
-    index index.html;
     client_max_body_size 1m;
 
     add_header X-Content-Type-Options nosniff always;
@@ -56,7 +64,7 @@ server {
 
     access_log /var/log/nginx/analytics/moim-access.log moim_analytics;
 
-    location /healthz {
+    location = /healthz {
         access_log off;
         default_type text/plain;
         return 200 "ok\n";
@@ -65,6 +73,7 @@ server {
     location /api/ {
         proxy_pass http://moim_backend;
         proxy_http_version 1.1;
+        proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -86,13 +95,6 @@ server {
         proxy_read_timeout 65s;
     }
 
-    location /assets/ {
-        access_log off;
-        try_files $uri =404;
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-    }
-
     location = /${TRAFFIC_DASHBOARD_PATH}/ {
         access_log off;
         return 301 /${TRAFFIC_DASHBOARD_PATH};
@@ -110,7 +112,19 @@ server {
     }
 
     location / {
-        try_files $uri $uri/ /index.html;
-        add_header Cache-Control "no-cache";
+        proxy_pass http://moim_next;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port $server_port;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 60s;
+        proxy_buffering off;
+        # Preserve Next's Cache-Control and Vary for HTML, RSC and static chunks.
+        proxy_cache off;
     }
 }

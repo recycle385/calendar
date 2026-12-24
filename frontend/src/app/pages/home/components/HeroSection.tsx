@@ -1,10 +1,7 @@
-import { Link2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-
-import { parseCalendarJoinPath } from '../../../../domains/calendar';
-import { assetUrl, hideUnavailableAsset } from '../../../../shared/assets/assetUrl';
-import { buttonClass, eyebrowClass, primaryButtonClass, shellClass } from '../../../../shared/ui/styles';
+import { assetUrl } from '../../../../shared/assets/assetUrl';
+import { AssetImage } from '../../../../shared/ui/AssetImage';
+import { eyebrowClass, shellClass } from '../../../../shared/ui/styles';
+import { JoinLinkForm } from './JoinLinkForm';
 
 const days = [
   ['30', '31', '1', '2', '3', '4', '5'],
@@ -17,29 +14,15 @@ const days = [
 const mobileHeroImageUrl = assetUrl('edit/calendar-3d.webp');
 
 export function HeroSection() {
-  const navigate = useNavigate();
-  const [shareLink, setShareLink] = useState('');
-  const [shareLinkError, setShareLinkError] = useState<string | null>(null);
-
-  function joinCalendar(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const joinPath = parseCalendarJoinPath(shareLink, window.location.origin);
-    if (!joinPath) {
-      setShareLinkError('moim에서 받은 캘린더 공유 링크를 확인해주세요.');
-      return;
-    }
-    navigate(joinPath);
-  }
-
   return (
-    <section className="relative overflow-hidden bg-[radial-gradient(circle_at_75%_35%,#edf7ff_0,#fff_47%)] py-12 pb-10 before:absolute before:top-[95px] before:-left-[220px] before:size-[340px] before:rounded-full before:bg-[#eaf5ff] after:absolute after:-top-20 after:-right-[300px] after:size-[460px] after:rounded-full after:bg-[#eaf5ff] max-[1535px]:min-h-[410px] max-[1535px]:py-[50px] max-[1535px]:pb-[46px] max-md:pb-[22px]" id="top">
+    <section className="relative overflow-hidden bg-[radial-gradient(circle_at_75%_35%,#edf7ff_0,#fff_47%)] py-12 pb-10 before:absolute before:top-[95px] before:-left-[220px] before:size-[340px] before:rounded-full before:bg-[#eaf5ff] after:absolute after:-top-20 after:-right-[300px] after:size-[460px] after:rounded-full after:bg-[#eaf5ff] max-[1535px]:min-h-[410px] max-[1535px]:py-[50px] max-[1535px]:pb-[46px] max-md:pb-[22px]" id="top" data-moim-home="true">
       <div className={`${shellClass} relative z-[1] grid grid-cols-[0.85fr_1.35fr] items-center gap-[50px] max-[1535px]:max-w-[1120px] max-md:grid-cols-1 max-md:gap-5`}>
         <div className="relative hidden h-32 w-full max-md:block max-[480px]:h-[118px] max-[420px]:h-[108px]" aria-hidden="true">
           <div className="absolute top-[34px] left-0.5 -rotate-[9deg] text-sm leading-[1.35] font-extrabold text-[#2876f5] max-[480px]:top-[27px] max-[480px]:text-[13px] max-[420px]:text-xs">
             좋은 사람들이
             <br />좋은 시간을 만들어요!
           </div>
-          <img className="absolute top-0 -right-1 h-[120px] w-44 object-contain drop-shadow-[0_10px_18px_rgba(36,85,145,0.12)] max-[480px]:h-28 max-[480px]:w-[164px] max-[420px]:h-[104px] max-[420px]:w-[148px]" src={mobileHeroImageUrl} alt="" onError={hideUnavailableAsset} />
+          <AssetImage className="absolute top-0 -right-1 h-[120px] w-44 object-contain drop-shadow-[0_10px_18px_rgba(36,85,145,0.12)] max-[480px]:h-28 max-[480px]:w-[164px] max-[420px]:h-[104px] max-[420px]:w-[148px]" src={mobileHeroImageUrl} alt="" />
         </div>
 
         <div className="pl-12 max-md:px-1 max-md:text-center">
@@ -56,14 +39,7 @@ export function HeroSection() {
               <br />여러 사람의 시간을 모아 모두에게 좋은 시간을 찾아드립니다.
             </span>
           </p>
-          <div className="mt-7">
-            <form className="flex h-11 w-full min-w-0 max-w-[430px] gap-2 max-md:max-w-none" onSubmit={joinCalendar} noValidate>
-              <label className="sr-only" htmlFor="calendar-share-link">캘린더 공유 링크</label>
-              <input className="min-w-0 flex-1 rounded-[11px] border border-[#d6e2f1] bg-white px-3 text-sm text-[#263d61] outline-0 focus:border-[#72adff] focus:ring-3 focus:ring-[#e9f3ff]" id="calendar-share-link" value={shareLink} onChange={(event) => { setShareLink(event.target.value); setShareLinkError(null); }} placeholder="공유 링크 붙여넣기" />
-              <button className={`${buttonClass} ${primaryButtonClass} h-11 min-h-11 shrink-0 px-[18px] py-0 text-sm max-[420px]:px-3`} type="submit"><Link2 size={18} /><span>링크로 참여하기</span></button>
-            </form>
-          </div>
-          {shareLinkError && <p className="mt-2 mb-0 text-xs text-[#cf4b4b]" role="alert">{shareLinkError}</p>}
+          <JoinLinkForm />
           <small className="mt-2 block text-[13px] text-[#788ba6] max-md:hidden">지금 바로 무료로 시작할 수 있어요.</small>
         </div>
 

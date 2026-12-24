@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router-dom'
+import { useRouter } from 'next/navigation'
 
 import {
   closeCalendar,
@@ -34,7 +34,7 @@ interface SettingsPanelProps {
 }
 
 export function SettingsPanel({ calendar, accessToken, participantUuid }: SettingsPanelProps) {
-  const navigate = useNavigate()
+  const router = useRouter()
   const queryClient = useQueryClient()
   const form = useForm<CalendarSettingsForm>({
     resolver: zodResolver(calendarSettingsSchema),
@@ -94,7 +94,7 @@ export function SettingsPanel({ calendar, accessToken, participantUuid }: Settin
     onSuccess: () => {
       removeParticipantToken(calendar.slug)
       void clearDeletedCalendarData(queryClient, calendar.slug)
-      navigate('/calendars', { replace: true })
+      router.replace('/calendars')
     },
   })
 

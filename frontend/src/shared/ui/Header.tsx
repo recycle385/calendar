@@ -1,7 +1,8 @@
+'use client';
+
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { setAuthReturnPath } from "../../domains/auth";
+import Link from 'next/link';
 import { Brand } from "./Brand";
 import {
   buttonClass,
@@ -12,22 +13,23 @@ import {
 interface HeaderProps {
   isAuthenticated?: boolean;
   displayName?: string | null;
+  onLogin?: () => void;
   onLogout?: () => Promise<void>;
 }
 
 export function Header({
   isAuthenticated = false,
   displayName,
+  onLogin,
   onLogout,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
-  const location = useLocation();
 
   const closeMobileMenu = () => setMobileMenuOpen(false);
   const rememberLoginReturnPath = () => {
-    setAuthReturnPath(`${location.pathname}${location.search}`);
+    onLogin?.();
     closeMobileMenu();
   };
 
@@ -55,7 +57,7 @@ export function Header({
         <div className="ml-auto flex items-center gap-6 text-[15px] max-[1535px]:ml-1.5 max-[1535px]:shrink-0 max-[1535px]:gap-4 max-md:hidden">
           {isAuthenticated ? (
             <>
-              <Link className="font-bold hover:text-brand-500" to="/calendars">
+              <Link className="font-bold hover:text-brand-500" href="/calendars">
                 {displayName || "내 계정"}{displayName ? "님" : ""}
               </Link>
               <button
@@ -76,7 +78,7 @@ export function Header({
             <>
               <Link
                 className={`${buttonClass} ${loginButtonClass}`}
-                to="/login"
+                href="/login"
                 onClick={rememberLoginReturnPath}
               >
                 <span className="max-[1535px]:hidden">로그인</span>
@@ -103,12 +105,12 @@ export function Header({
       >
         {isAuthenticated ? (
           <>
-            <Link to="/calendars" onClick={closeMobileMenu}>
+            <Link href="/calendars" onClick={closeMobileMenu}>
               {displayName || "내 계정"}{displayName ? "님" : ""}
             </Link>
             <Link
               className="mt-1 !justify-center !bg-brand-500 !text-white"
-              to="/calendars"
+              href="/calendars"
               onClick={closeMobileMenu}
             >
               내 캘린더
@@ -132,12 +134,12 @@ export function Header({
           </>
         ) : (
           <>
-            <Link to="/login" onClick={rememberLoginReturnPath}>
+            <Link href="/login" onClick={rememberLoginReturnPath}>
               로그인
             </Link>
             <Link
               className="mt-1 !justify-center !bg-brand-500 !text-white"
-              to="/login"
+              href="/login"
               onClick={rememberLoginReturnPath}
             >
               지금 시작하기

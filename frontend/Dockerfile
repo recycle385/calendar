@@ -1,25 +1,12 @@
-FROM node:24-alpine AS builder
-
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-
-COPY . .
-ARG VITE_ASSET_BASE_URL=https://pub-e087bd56df154773817ccefb4b6fc042.r2.dev
-ENV VITE_API_URL=/api/v1 \
-    VITE_SOCKET_URL=/ \
-    VITE_ASSET_BASE_URL=${VITE_ASSET_BASE_URL}
-RUN npm run build
-
 FROM nginx:1.30-alpine
 
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
-COPY --from=builder /app/dist /usr/share/nginx/html
 
 ENV BACKEND_UPSTREAM=backend:3000 \
+    NEXT_UPSTREAM=next:3000 \
     DOMAIN=localhost \
     TRAFFIC_DASHBOARD_PATH=configure-private-path/traffic \
-    NGINX_ENVSUBST_FILTER=^(DOMAIN|BACKEND_UPSTREAM|TRAFFIC_DASHBOARD_PATH)$
+    NGINX_ENVSUBST_FILTER=^(DOMAIN|BACKEND_UPSTREAM|NEXT_UPSTREAM|TRAFFIC_DASHBOARD_PATH)$
 
 EXPOSE 80 443
 

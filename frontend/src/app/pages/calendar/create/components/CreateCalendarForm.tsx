@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import type { UseFormReturn } from 'react-hook-form'
-import { Link } from 'react-router-dom'
+import Link from 'next/link';
 
 import { FieldError } from '../../components/FieldError'
 import { buttonClass, panelClass, primaryButtonClass, secondaryButtonClass } from '../../../../../shared/ui/styles'
@@ -107,7 +107,7 @@ export function CreateCalendarForm({
           </p>
         )}
         <div className="flex justify-end gap-2.5 max-[520px]:flex-col max-[520px]:items-stretch [&>*]:max-[520px]:w-full">
-          <Link className={`${buttonClass} ${secondaryButtonClass}`} to="/calendars">취소</Link>
+          <Link className={`${buttonClass} ${secondaryButtonClass}`} href="/calendars">취소</Link>
           <button className={`${buttonClass} ${primaryButtonClass}`} type="submit" disabled={isPending}>
             {isPending ? '만드는 중…' : <>캘린더 만들기 <ChevronRight size={18} /></>}
           </button>

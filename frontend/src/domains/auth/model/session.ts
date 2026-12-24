@@ -60,8 +60,16 @@ export function clearStoredAuthProfile() {
   getStorage()?.removeItem(AUTH_PROFILE_KEY)
 }
 
+function isAuthReturnPath(path: string) {
+  if (!path.startsWith('/') || path.startsWith('//') || /[\\\x00-\x20]/.test(path)) return false
+
+  const origin = 'https://moim.invalid'
+  const url = new URL(path, origin)
+  return url.origin === origin && /^(?:\/|\/calendars(?:\/new)?|\/(?:terms|privacy)|\/calendar\/[^/]+|\/c\/[^/]+(?:\/join)?)$/.test(url.pathname)
+}
+
 export function setAuthReturnPath(path: string) {
-  if (!path.startsWith('/') || path.startsWith('//')) return
+  if (!isAuthReturnPath(path)) return
   getStorage()?.setItem(AUTH_RETURN_PATH_KEY, path)
 }
 
@@ -69,5 +77,5 @@ export function consumeAuthReturnPath() {
   const storage = getStorage()
   const path = storage?.getItem(AUTH_RETURN_PATH_KEY) ?? null
   storage?.removeItem(AUTH_RETURN_PATH_KEY)
-  return path && path.startsWith('/') && !path.startsWith('//') ? path : null
+  return path && isAuthReturnPath(path) ? path : null
 }

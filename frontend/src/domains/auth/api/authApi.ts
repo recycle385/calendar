@@ -9,7 +9,7 @@ import type {
 } from '../model/types'
 
 export function getGoogleLoginUrl() {
-  return `${import.meta.env.VITE_API_URL || '/api/v1'}/auth/google`
+  return `${process.env.NEXT_PUBLIC_API_URL || '/api/v1'}/auth/google`
 }
 
 export function handleGoogleCallback(code: string, state: string) {

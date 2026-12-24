@@ -1,12 +1,16 @@
+'use client';
+
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { z } from 'zod'
 
 import { consumeAuthReturnPath, signupWithGoogle } from '../../../../domains/auth'
 import { PRIVACY_ROUTE, TERMS_ROUTE } from '../../../../shared/constants/routes'
 import { buttonClass, eyebrowClass, primaryButtonClass } from '../../../../shared/ui/styles'
+import { clearPendingSignup, getPendingSignup, subscribePendingSignup } from '../pendingSignup'
 import { useAuth } from '../../../providers/AuthProvider'
 
 const authPageClass = 'grid min-h-screen place-items-center bg-[radial-gradient(circle_at_50%_20%,#edf7ff_0,#fff_52%)] px-5 py-12'
@@ -18,20 +22,19 @@ const signupSchema = z.object({
 
 type SignupForm = z.infer<typeof signupSchema>
 
-interface SignupLocationState {
-  signupToken?: string
-}
-
 export function SignupPage() {
-  const location = useLocation()
-  const navigate = useNavigate()
+  const router = useRouter()
   const { completeLogin } = useAuth()
   const [requestError, setRequestError] = useState<string | null>(null)
-  const signupToken = (location.state as SignupLocationState | null)?.signupToken
+  const signupToken = useSyncExternalStore<string | null | undefined>(subscribePendingSignup, getPendingSignup, () => undefined)
   const form = useForm<SignupForm>({
     defaultValues: { isTermsAgreed: false },
     resolver: zodResolver(signupSchema),
   })
+
+  if (signupToken === undefined) {
+    return <main className={authPageClass}><p aria-live="polite">가입 정보를 확인하고 있어요.</p></main>
+  }
 
   if (!signupToken) {
     return (
@@ -39,7 +42,7 @@ export function SignupPage() {
         <section className={`${authCardClass} justify-items-center`}>
           <h1 className="m-0 text-[26px] font-black tracking-[-0.04em] text-ink-900">가입 정보를 찾을 수 없어요.</h1>
           <p className="m-0 leading-7 text-[#7185a3]">가입 정보는 보안을 위해 이 흐름 안에서만 유지됩니다.</p>
-          <Link className={`${buttonClass} ${primaryButtonClass}`} to="/login">
+          <Link className={`${buttonClass} ${primaryButtonClass}`} href="/login">
             로그인 다시 시작하기
           </Link>
         </section>
@@ -50,10 +53,14 @@ export function SignupPage() {
   const onSubmit = async () => {
     setRequestError(null)
 
+    if (getPendingSignup() !== signupToken) return
+
     try {
       const result = await signupWithGoogle({ signupToken, isTermsAgreed: true })
+      if (getPendingSignup() !== signupToken) return
+      clearPendingSignup()
       completeLogin(result.accessToken, result.user)
-      navigate(consumeAuthReturnPath() ?? '/', { replace: true })
+      router.replace(consumeAuthReturnPath() ?? '/')
     } catch {
       setRequestError('가입 처리에 실패했습니다. 잠시 후 다시 시도하거나 로그인을 새로 시작해주세요.')
     }
@@ -80,10 +87,10 @@ export function SignupPage() {
                 이용약관과 개인정보처리방침에 동의합니다. (필수)
               </label>
               <p className="mt-2 mb-0 flex flex-wrap gap-x-3 gap-y-1 text-[13px]">
-                <Link className="text-brand-500 underline underline-offset-2" to={TERMS_ROUTE} target="_blank" rel="noreferrer">
+                <Link className="text-brand-500 underline underline-offset-2" href={TERMS_ROUTE} target="_blank" rel="noreferrer">
                   이용약관 보기
                 </Link>
-                <Link className="text-brand-500 underline underline-offset-2" to={PRIVACY_ROUTE} target="_blank" rel="noreferrer">
+                <Link className="text-brand-500 underline underline-offset-2" href={PRIVACY_ROUTE} target="_blank" rel="noreferrer">
                   개인정보처리방침 보기
                 </Link>
               </p>

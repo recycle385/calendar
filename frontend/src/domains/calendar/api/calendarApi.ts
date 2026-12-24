@@ -1,4 +1,5 @@
 import { apiRequest } from '../../../shared/api/httpClient'
+import { getCalendarApiPath } from '../../../shared/constants/routes'
 import type { DefaultResponse } from '../../../shared/types/api'
 import type {
   CalendarResponse,
@@ -33,7 +34,7 @@ export function getJoinedCalendars(accessToken: string) {
 }
 
 export function getCalendarBySlug(slug: string) {
-  return apiRequest<CalendarResponse>(`/calendars/${slug}`)
+  return apiRequest<CalendarResponse>(getCalendarApiPath(slug))
 }
 
 export function updateCalendar(
@@ -41,7 +42,7 @@ export function updateCalendar(
   payload: UpdateCalendarRequest,
   accessToken: string,
 ) {
-  return apiRequest<DefaultResponse | CalendarResponse>(`/calendars/${slug}`, {
+  return apiRequest<DefaultResponse | CalendarResponse>(getCalendarApiPath(slug), {
     method: 'PATCH',
     body: payload,
     token: accessToken,
@@ -50,7 +51,7 @@ export function updateCalendar(
 }
 
 export function deleteCalendar(slug: string, accessToken: string) {
-  return apiRequest<DefaultResponse>(`/calendars/${slug}`, {
+  return apiRequest<DefaultResponse>(getCalendarApiPath(slug), {
     method: 'DELETE',
     token: accessToken,
     auth: 'main',
@@ -58,7 +59,7 @@ export function deleteCalendar(slug: string, accessToken: string) {
 }
 
 export function closeCalendar(slug: string, accessToken: string) {
-  return apiRequest<CalendarResponse>(`/calendars/${slug}/close`, {
+  return apiRequest<CalendarResponse>(`${getCalendarApiPath(slug)}/close`, {
     method: 'POST',
     token: accessToken,
     auth: 'main',

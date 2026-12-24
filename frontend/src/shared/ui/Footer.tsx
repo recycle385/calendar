@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 
 import { PRIVACY_ROUTE, TERMS_ROUTE } from '../constants/routes';
 import { Brand } from './Brand';
@@ -13,10 +13,10 @@ export function Footer() {
           <p className="mt-3 mb-0 text-sm">함께 만드는 더 좋은 시간</p>
         </div>
         <div className="flex flex-wrap justify-end gap-6 font-bold max-md:justify-center">
-          <Link className="hover:text-brand-500" to={TERMS_ROUTE}>
+          <Link className="hover:text-brand-500" href={TERMS_ROUTE}>
             이용약관
           </Link>
-          <Link className="hover:text-brand-500" to={PRIVACY_ROUTE}>
+          <Link className="hover:text-brand-500" href={PRIVACY_ROUTE}>
             개인정보처리방침
           </Link>
           <a href="https://github.com/recycle385/calendar" target="_blank" rel="noreferrer">GitHub</a>

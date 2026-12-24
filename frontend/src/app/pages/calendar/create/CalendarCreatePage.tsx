@@ -1,7 +1,10 @@
+'use client';
+
+import { getCalendarDetailPath } from '../../../../shared/constants/routes'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router-dom'
+import { useRouter } from 'next/navigation'
 
 import { calendarKeys, createCalendar } from '../../../../domains/calendar'
 import { setParticipantSession } from '../../../../domains/participant'
@@ -9,10 +12,11 @@ import { useAuth } from '../../../providers/AuthProvider'
 import { LoginRequired, WorkspaceLayout } from '../../components/WorkspaceLayout'
 import { CreateAside } from './components/CreateAside'
 import { CreateCalendarForm } from './components/CreateCalendarForm'
+import { rememberCreatedCalendarShare } from './model/createdCalendarShare'
 import { calendarSchema, type CalendarForm } from './model/calendarForm'
 
 export function CalendarCreatePage() {
-  const navigate = useNavigate()
+  const router = useRouter()
   const queryClient = useQueryClient()
   const { accessToken, status, user, userUuid } = useAuth()
   const form = useForm<CalendarForm>({
@@ -40,7 +44,8 @@ export function CalendarCreatePage() {
       })
       void queryClient.invalidateQueries({ queryKey: calendarKeys.myRoot() })
       void queryClient.invalidateQueries({ queryKey: calendarKeys.joinedRoot() })
-      navigate(`/c/${result.calendar.slug}`, { state: { shareUrl: result.shareUrl }, replace: true })
+      rememberCreatedCalendarShare(result.calendar.slug, result.shareUrl)
+      router.replace(getCalendarDetailPath(result.calendar.slug))
     },
   })
 

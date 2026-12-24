@@ -36,4 +36,11 @@ describe('로그인 완료 후 복귀 경로', () => {
     setAuthReturnPath('//attacker.example/path')
     expect(consumeAuthReturnPath()).toBeNull()
   })
+
+  it('역슬래시가 있는 URL과 인증 중간 경로를 복귀 대상으로 저장하지 않는다', () => {
+    setAuthReturnPath('/\\example.com/path')
+    expect(consumeAuthReturnPath()).toBeNull()
+    setAuthReturnPath('/auth/callback?code=unused')
+    expect(consumeAuthReturnPath()).toBeNull()
+  })
 })

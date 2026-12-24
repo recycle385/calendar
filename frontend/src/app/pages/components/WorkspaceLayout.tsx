@@ -1,12 +1,14 @@
+'use client';
+
 import type { ReactNode } from "react";
 import { CalendarDays, ListChecks, Plus } from "lucide-react";
-import { Link, NavLink } from "react-router-dom";
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 import { Footer } from "../../../shared/ui/Footer";
-import { Header } from "../../../shared/ui/Header";
+import { AuthHeader } from "./AuthHeader";
 import { assetUrl, hideUnavailableAsset } from "../../../shared/assets/assetUrl";
 import { buttonClass, eyebrowClass, primaryButtonClass } from "../../../shared/ui/styles";
-import { useAuth } from "../../providers/AuthProvider";
 
 interface WorkspaceLayoutProps {
   children: ReactNode;
@@ -25,26 +27,23 @@ export function WorkspaceLayout({
   sideContent,
   hideRail = false,
 }: WorkspaceLayoutProps) {
-  const { logout, status, user } = useAuth();
-
+  const pathname = usePathname();
+  const isCalendarListActive = pathname === '/calendars';
+  const isCalendarCreateActive = pathname === '/calendars/new';
   return (
     <div className="min-h-screen bg-[linear-gradient(135deg,#f7fbff_0%,#fff_48%,#f4f9ff_100%)]">
-      <Header
-        isAuthenticated={status === "authenticated"}
-        displayName={user?.nickname || user?.email}
-        onLogout={logout}
-      />
+      <AuthHeader />
       <main className={`mx-auto grid min-h-[calc(100vh-72px)] w-[min(1480px,calc(100%-48px))] gap-[26px] py-[30px] pb-12 max-[1180px]:grid-cols-[185px_minmax(0,1fr)] max-[800px]:block max-[800px]:w-[min(calc(100%-28px),680px)] max-[800px]:pt-[18px] max-[520px]:w-[calc(100%-24px)] ${hideRail ? "grid-cols-[minmax(0,1fr)_270px] max-[1180px]:grid-cols-1" : "grid-cols-[210px_minmax(0,1fr)_270px]"}`}>
         {!hideRail && (
           <aside className="flex min-h-[510px] flex-col gap-[18px] py-[18px] max-[800px]:min-h-0 max-[800px]:pb-3.5" aria-label="캘린더 메뉴">
             <p className="mx-3.5 text-xs font-black tracking-[0.18em] text-[#8a9cb8] max-[800px]:hidden">CALENDAR SPACE</p>
             <nav className="grid gap-[5px] max-[800px]:grid-cols-3 max-[800px]:gap-1.5">
-              <NavLink className={({ isActive }) => `flex items-center gap-[11px] rounded-[10px] px-3.5 py-3 text-sm font-bold text-[#587094] hover:bg-brand-100 hover:text-brand-500 max-[800px]:min-h-12 max-[800px]:min-w-0 max-[800px]:justify-center max-[800px]:gap-1.5 max-[800px]:px-1.5 max-[800px]:py-2 max-[800px]:text-center max-[800px]:text-xs ${isActive ? 'bg-brand-100 text-brand-500' : ''}`} to="/calendars" end>
+              <Link className={`flex items-center gap-[11px] rounded-[10px] px-3.5 py-3 text-sm font-bold text-[#587094] hover:bg-brand-100 hover:text-brand-500 max-[800px]:min-h-12 max-[800px]:min-w-0 max-[800px]:justify-center max-[800px]:gap-1.5 max-[800px]:px-1.5 max-[800px]:py-2 max-[800px]:text-center max-[800px]:text-xs ${isCalendarListActive ? 'bg-brand-100 text-brand-500' : ''}`} href="/calendars" aria-current={isCalendarListActive ? "page" : undefined}>
                 <CalendarDays size={18} /> 내 캘린더
-              </NavLink>
-              <NavLink className={({ isActive }) => `flex items-center gap-[11px] rounded-[10px] px-3.5 py-3 text-sm font-bold text-[#587094] hover:bg-brand-100 hover:text-brand-500 max-[800px]:min-h-12 max-[800px]:min-w-0 max-[800px]:justify-center max-[800px]:gap-1.5 max-[800px]:px-1.5 max-[800px]:py-2 max-[800px]:text-center max-[800px]:text-xs ${isActive ? 'bg-brand-100 text-brand-500' : ''}`} to="/calendars/new">
+              </Link>
+              <Link className={`flex items-center gap-[11px] rounded-[10px] px-3.5 py-3 text-sm font-bold text-[#587094] hover:bg-brand-100 hover:text-brand-500 max-[800px]:min-h-12 max-[800px]:min-w-0 max-[800px]:justify-center max-[800px]:gap-1.5 max-[800px]:px-1.5 max-[800px]:py-2 max-[800px]:text-center max-[800px]:text-xs ${isCalendarCreateActive ? 'bg-brand-100 text-brand-500' : ''}`} href="/calendars/new" aria-current={isCalendarCreateActive ? "page" : undefined}>
                 <Plus size={18} /> 새 캘린더
-              </NavLink>
+              </Link>
               <a className="flex items-center gap-[11px] rounded-[10px] px-3.5 py-3 text-sm font-bold text-[#587094] hover:bg-brand-100 hover:text-brand-500 max-[800px]:min-h-12 max-[800px]:min-w-0 max-[800px]:justify-center max-[800px]:gap-1.5 max-[800px]:px-1.5 max-[800px]:py-2 max-[800px]:text-center max-[800px]:text-xs" href="/#guide">
                 <ListChecks size={18} /> 이용 방법
               </a>
@@ -95,7 +94,7 @@ export function LoginRequired() {
       <p className={eyebrowClass}>LOGIN REQUIRED</p>
       <h1 className="m-0 text-[22px] font-black text-[#19345d]">내 캘린더를 보려면 로그인이 필요해요.</h1>
       <p className="m-0 max-w-[430px] leading-[1.65]">Google 계정으로 로그인하면 만든 캘린더를 한곳에서 관리할 수 있어요.</p>
-      <Link className={`${buttonClass} ${primaryButtonClass}`} to="/login">
+      <Link className={`${buttonClass} ${primaryButtonClass}`} href="/login">
         로그인하기
       </Link>
     </section>

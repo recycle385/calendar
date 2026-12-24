@@ -83,17 +83,26 @@ update_image_tag "$IMAGE_TAG"
 
 compose=(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE")
 
-echo "[$IMAGE_TAG] 프론트엔드와 백엔드 이미지를 받습니다."
-"${compose[@]}" pull frontend backend goaccess
+echo "[$IMAGE_TAG] Nginx, Next, 백엔드와 GoAccess 이미지를 받습니다."
+"${compose[@]}" pull frontend next backend goaccess
 
 echo "컨테이너를 새 이미지로 교체합니다."
 "${compose[@]}" up -d --remove-orphans
 
 echo "서비스 상태를 확인합니다."
+rendered_home() {
+  local response
+  response=$(curl -q --fail --silent --show-error --max-time 5 \
+    --resolve "$DOMAIN:443:127.0.0.1" --write-out '\n%{http_code}' "https://$DOMAIN/") &&
+    [[ $response == *$'\n200' && $response == *'data-moim-home="true"'* ]]
+}
+
 for attempt in {1..40}; do
   if curl --fail --silent --show-error \
     --resolve "$DOMAIN:443:127.0.0.1" \
     "https://$DOMAIN/healthz" >/dev/null \
+    && "${compose[@]}" exec -T next wget -q -T 3 -O /dev/null http://127.0.0.1:3000/ \
+    && rendered_home \
     && "${compose[@]}" exec -T backend node -e \
       "fetch('http://127.0.0.1:3000/api/v1/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"; then
     echo "배포가 완료되었습니다: $IMAGE_TAG"
@@ -103,7 +112,7 @@ for attempt in {1..40}; do
   if [[ "$attempt" -eq 40 ]]; then
     echo "제한 시간 안에 서비스가 정상 상태가 되지 않았습니다." >&2
     "${compose[@]}" ps >&2
-    "${compose[@]}" logs --tail 100 backend frontend goaccess >&2
+    "${compose[@]}" logs --tail 100 backend frontend next goaccess >&2
     exit 1
   fi
 

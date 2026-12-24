@@ -1,8 +1,12 @@
+'use client';
+
+import { getCalendarDetailPath } from '../../../../shared/constants/routes'
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 import {
   calendarDetailQuery,
@@ -17,6 +21,7 @@ import {
 } from "../../../../shared/ui/styles";
 import { useCalendarParticipantAccess } from "../../../guards/useCalendarParticipantAccess";
 import { useAuth } from "../../../providers/AuthProvider";
+import { ReplaceRoute } from '../../../navigation/ReplaceRoute';
 import { WorkspaceLayout } from "../../components/WorkspaceLayout";
 import { JoinCalendarSummary } from "./components/JoinCalendarSummary";
 import { JoinFormPanel } from "./components/JoinFormPanel";
@@ -27,9 +32,8 @@ import { joinSchema, type JoinForm, type JoinMode } from "./model/joinForm";
 
 type JoinMutationInput = JoinForm & { profileType?: "account" | "alias" };
 
-export function CalendarJoinPage() {
-  const { slug = "" } = useParams();
-  const navigate = useNavigate();
+export function CalendarJoinPage({ slug }: { slug: string }) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { accessToken, status, user, userUuid } = useAuth();
   const {
@@ -95,7 +99,7 @@ export function CalendarJoinPage() {
           queryKey: calendarKeys.joined(userUuid),
         });
       }
-      navigate(`/c/${slug}`, { replace: true });
+      router.replace(getCalendarDetailPath(slug));
     },
   });
 
@@ -128,7 +132,6 @@ export function CalendarJoinPage() {
     });
   }, [joinMutation, linkedParticipation, usableExistingSession]);
 
-  if (!slug) return <Navigate to="/" replace />;
   if (memberIdentityUnavailable)
     return (
       <WorkspaceLayout>
@@ -139,7 +142,7 @@ export function CalendarJoinPage() {
         </section>
       </WorkspaceLayout>
     );
-  if (usableExistingSession) return <Navigate to={`/c/${slug}`} replace />;
+  if (usableExistingSession) return <ReplaceRoute href={getCalendarDetailPath(slug)} />;
 
   if (calendarQuery.isPending)
     return (
@@ -157,7 +160,7 @@ export function CalendarJoinPage() {
             캘린더를 찾지 못했어요.
           </h1>
           <p>받은 링크를 다시 확인해주세요.</p>
-          <Link className={`${buttonClass} ${secondaryButtonClass}`} to="/">
+          <Link className={`${buttonClass} ${secondaryButtonClass}`} href="/">
             홈으로 돌아가기
           </Link>
         </section>

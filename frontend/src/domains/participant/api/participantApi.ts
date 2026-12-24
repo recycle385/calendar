@@ -1,4 +1,5 @@
 import { apiRequest } from '../../../shared/api/httpClient'
+import { getCalendarApiPath } from '../../../shared/constants/routes'
 import type { DefaultResponse } from '../../../shared/types/api'
 import type {
   GetParticipantsResponse,
@@ -17,7 +18,7 @@ export function registerParticipant(
   payload: RegisterParticipantRequest,
   accessToken?: string | null,
 ) {
-  return apiRequest<RegisterParticipantResponse>(`/calendars/${slug}/participants`, {
+  return apiRequest<RegisterParticipantResponse>(`${getCalendarApiPath(slug)}/participants`, {
     method: 'POST',
     body: payload,
     token: accessToken,
@@ -30,7 +31,7 @@ export function loginParticipant(
   payload: LoginParticipantRequest,
   accessToken?: string | null,
 ) {
-  return apiRequest<LoginParticipantResponse>(`/calendars/${slug}/participants/login`, {
+  return apiRequest<LoginParticipantResponse>(`${getCalendarApiPath(slug)}/participants/login`, {
     method: 'POST',
     body: payload,
     token: accessToken,
@@ -43,7 +44,7 @@ export function enterGuestParticipant(
   payload: { nickname: string; password: string },
 ) {
   return apiRequest<EnterGuestParticipantResponse>(
-    `/calendars/${slug}/participants/guest-entry`,
+    `${getCalendarApiPath(slug)}/participants/guest-entry`,
     {
       method: 'POST',
       body: payload,
@@ -53,7 +54,7 @@ export function enterGuestParticipant(
 }
 
 export function getParticipants(slug: string) {
-  return apiRequest<GetParticipantsResponse>(`/calendars/${slug}/participants`)
+  return apiRequest<GetParticipantsResponse>(`${getCalendarApiPath(slug)}/participants`)
 }
 
 export function getParticipantReconciliation(
@@ -62,7 +63,7 @@ export function getParticipantReconciliation(
   accessToken: string,
 ) {
   return apiRequest<ParticipantReconciliationPreview>(
-    `/calendars/${slug}/participants/reconciliation`,
+    `${getCalendarApiPath(slug)}/participants/reconciliation`,
     {
       token: accessToken,
       auth: 'main',
@@ -78,7 +79,7 @@ export function reconcileParticipant(
   action: ParticipantReconciliationAction,
 ) {
   return apiRequest<ReconcileParticipantResponse>(
-    `/calendars/${slug}/participants/reconciliation`,
+    `${getCalendarApiPath(slug)}/participants/reconciliation`,
     {
       method: 'POST',
       body: { action },
@@ -90,7 +91,7 @@ export function reconcileParticipant(
 }
 
 export function deleteParticipantSelf(slug: string, participantToken: string) {
-  return apiRequest<DefaultResponse>(`/calendars/${slug}/participants/self`, {
+  return apiRequest<DefaultResponse>(`${getCalendarApiPath(slug)}/participants/self`, {
     method: 'DELETE',
     token: participantToken,
     auth: 'participant',
@@ -102,7 +103,7 @@ export function deleteParticipantByHost(
   participantUuid: string,
   accessToken: string,
 ) {
-  return apiRequest<DefaultResponse>(`/calendars/${slug}/participants/${participantUuid}`, {
+  return apiRequest<DefaultResponse>(`${getCalendarApiPath(slug)}/participants/${participantUuid}`, {
     method: 'DELETE',
     token: accessToken,
     auth: 'main',

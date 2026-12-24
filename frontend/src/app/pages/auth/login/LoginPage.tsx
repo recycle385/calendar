@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import Link from 'next/link';
 
 import { getGoogleLoginUrl } from "../../../../domains/auth";
 import { Brand } from "../../../../shared/ui/Brand";
@@ -38,7 +38,7 @@ export function LoginPage() {
         </a>
         <Link
           className="text-sm font-bold text-[#6681a5] hover:text-brand-500"
-          to="/"
+          href="/"
         >
           홈으로 돌아가기
         </Link>
